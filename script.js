@@ -26,30 +26,25 @@ const words = [
   }
 ];
 
-const shuffleBtn = document.getElementById('shuffle-words');
-const backBtn = document.getElementById('back');
-const nextBtn = document.getElementById('next');
-const examBtn = document.getElementById('exam');
+const shuffleBtn = document.querySelector('#shuffle-words');
+const backBtn = document.querySelector('#back');
+const nextBtn = document.querySelector('#next');
+const examBtn = document.querySelector('#exam');
 const flipCard = document.querySelector('.flip-card');
 const cardFront = document.querySelector('#card-front h1');
 const cardBack = document.querySelector('#card-back h1');
 const cardExample = document.querySelector('#card-back p span');
-const currentWordSpan = document.getElementById('current-word');
-const totalWordSpan = document.getElementById('total-word');
-const progressBar = document.getElementById('words-progress');
-const studyMode = document.getElementById('study-mode');
-const examMode = document.getElementById('exam-mode');
+const currentWordSpan = document.querySelector('#current-word');
+const totalWordSpan = document.querySelector('#total-word');
+const progressBar = document.querySelector('#words-progress');
+const studyMode = document.querySelector('#study-mode');
+const examMode = document.querySelector('#exam-mode');
 const studyCards = document.querySelector('.study-cards');
-const examCardsContainer = document.getElementById('exam-cards');
+const examCardsContainer = document.querySelector('#exam-cards');
 const resultsModal = document.querySelector('.results-modal');
 
 let currentIndex = 0;
-let isExamMode = false;
-let selectedCards = [];
-let matchedPairs = 0;
 totalWordSpan.textContent = words.length;
-
-updateCard();
 
 function updateCard() {
   const word = words[currentIndex];
@@ -58,9 +53,15 @@ function updateCard() {
   cardExample.textContent = word.example;
   currentWordSpan.textContent = currentIndex + 1;
   progressBar.value = (currentIndex / (words.length - 1)) * 100;
+
+  backBtn.disabled = currentIndex === 0;
+  nextBtn.disabled = currentIndex === words.length - 1;
 }
 
-// Перемешивание слов
+flipCard.addEventListener('click', function () {
+  flipCard.classList.toggle('active');
+});
+
 shuffleBtn.addEventListener('click', () => {
   for (let i = words.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -70,79 +71,58 @@ shuffleBtn.addEventListener('click', () => {
   updateCard();
 });
 
-// Переворачивание карточки
-flipCard.addEventListener('click', function () {
-  if (!isExamMode) {
-    flipCard.classList.toggle('active');
-  }
-});
-
-// Кнопка назад
 backBtn.addEventListener('click', function () {
   if (currentIndex > 0) {
     currentIndex--;
-    updateCard();
     flipCard.classList.remove('active');
+    updateCard();
   }
-  updateButtons();
 });
 
-// Кнопка некст
 nextBtn.addEventListener('click', function () {
   if (currentIndex < words.length - 1) {
     currentIndex++;
-    updateCard();
     flipCard.classList.remove('active');
+    updateCard();
   }
-  updateButtons();
 });
 
-// Обновление кнопок навигации
-function updateButtons() {
-  backBtn.disabled = currentIndex === 0;
-  nextBtn.disabled = currentIndex === words.length - 1;
-}
+updateCard();
 
-// Переключение режима тестирования
-examBtn.addEventListener('click', toggleExamMode);
+let isExamMode = false;
+let selectedCards = [];
 
-// Переключение между режимами тренировки и тестирования
-function toggleExamMode() {
-  isExamMode = !isExamMode;
+examBtn.addEventListener('click', () => {
+  cardFront.style.display = 'none';
+  cardBack.style.display = 'none';
+  currentWordSpan.style.display = 'none';
+  totalWordSpan.style.display = 'none';
 
-  if (isExamMode) {
-    // Режим тестирования
-    studyMode.classList.add('hidden');
-    examMode.classList.remove('hidden');
-    studyCards.classList.add('hidden');
-    examCardsContainer.classList.remove('hidden');
-    examBtn.textContent = 'Тренировка';
+  nextBtn.style.display = 'none';
+  backBtn.style.display = 'none';
+  shuffleBtn.style.display = 'none';
+  flipCard.style.display = 'none';
 
-    startExam();
-  } else {
-    // Возврат в режим тренировки
-    studyMode.classList.remove('hidden');
-    examMode.classList.add('hidden');
-    studyCards.classList.remove('hidden');
-    examCardsContainer.classList.add('hidden');
-    examBtn.textContent = 'Тестирование';
+  examBtn.style.display = 'none';
 
-    // Сброс игры
-    examCardsContainer.innerHTML = '';
-    selectedCards = [];
-    matchedPairs = 0;
-  }
-}
+  currentIndex = 0;
+  isExamMode = true;
+  examMode.classList.remove('hidden');
+  startExam();
+});
 
-// Начало игры тестирования
 function startExam() {
-  let shuffledWords = [...words];
-  shuffledWords = shuffleArray(shuffledWords);
-  examCardsContainer.innerHTML = '';
+  const cardPairs = [];
+  words.forEach(word => {
+    cardPairs.push({ text: word.foreign, type: 'foreign' });
+    cardPairs.push({ text: word.translation, type: 'translation' });
+  });
+
+  const shuffledWords = shuffleArray(cardPairs);
+  clearExamCards();
 
   shuffledWords.forEach((word) => {
-    createCard(word.foreign, 'foreign');
-    createCard(word.translation, 'translation');
+    createCard(word.text, word.type);
   });
 
   addCardClickHandlers();
@@ -152,8 +132,14 @@ function createCard(text, type) {
   const card = document.createElement('div');
   card.classList.add('card');
   card.textContent = text;
-  card.dataset.type = type; // Добавляем тип карточки (foreign или translation)
+  card.dataset.type = type;
   examCardsContainer.appendChild(card);
+}
+
+function clearExamCards() {
+  while (examCardsContainer.firstChild) {
+    examCardsContainer.removeChild(examCardsContainer.firstChild);
+  }
 }
 
 function addCardClickHandlers() {
@@ -165,66 +151,81 @@ function addCardClickHandlers() {
   });
 }
 
-// Клик по карточке в режиме тестирования
 function handleCardClick(card) {
+  if (selectedCards.length >= 2 || card.classList.contains('fade-out')) return;
   selectedCards.push(card);
-  card.classList.add('correct');
 
-  if (selectedCards.length === 2) {
+  if (selectedCards.length === 1) {
+    card.classList.add('correct');
     return;
   }
 
-  // Открытие карточки
-  card.classList.add('revealed');
-  selectedCards.push(card);
-
-  // Добавление на первую кликнутую карточку класса коррект с бирюзовым цветом
   if (selectedCards.length === 0) {
     card.classList.add('correct');
   }
 
-  // После клика на вторую карточку, проверка на совпадение
-  if (selectedCards.length === 1) {
+  if (selectedCards.length === 2) {
     const [firstCard, secondCard] = selectedCards;
 
-    if (firstCard.dataset.pair === secondCard.dataset.value &&
-      secondCard.dataset.pair === firstCard.dataset.value) {
-      // Карточки совпали
-      firstCard.classList.remove('correct');
-      firstCard.classList.add('matched');
-      secondCard.classList.add('matched');
-      selectedCards = [];
-      matchedPairs++;
+    const firstType = firstCard.dataset.type;
+    const secondType = secondCard.dataset.type;
+
+    const foreignWord = firstType === 'foreign' ? firstCard.textContent : secondCard.textContent;
+    const translationWord = firstType === 'translation' ? firstCard.textContent : secondCard.textContent;
+
+    const matched = words.find(word => word.foreign === foreignWord && word.translation === translationWord);
+
+    if (matched) {
+      firstCard.classList.add('fade-out');
+      secondCard.classList.add('fade-out');
+
+      firstCard.classList.add('correct');
+      secondCard.classList.add('correct');
 
       setTimeout(() => {
-        firstCard.classList.add('fade-out');
-        secondCard.classList.add('fade-out');
-      }, 500);
+        firstCard.style.visibility = 'hidden';
+        secondCard.style.visibility = 'hidden';
+        selectedCards = [];
 
-      // Проверяем завершение игры
-      if (matchedPairs === words.length) {
-        setTimeout(() => {
+        const remainingCards = document.querySelectorAll('#exam-cards .card:not(.fade-out)');
+        if (remainingCards.length === 0) {
           alert('Игра успешно завершена!');
-        }, 1000);
-      }
+          examBtn.style.display = '';
+          resetExam();
+        }
+      }, 500);
     } else {
-      // Если пара не совпала
       secondCard.classList.add('wrong');
       setTimeout(() => {
-        firstCard.classList.remove('revealed', 'correct');
-        secondCard.classList.remove('revealed', 'wrong');
-        selectedCards = [];
+        secondCard.classList.remove('wrong');
+        selectedCards = [firstCard];
       }, 1000);
     }
   }
 }
 
-// Перемешивание массива
+function resetExam() {
+  isExamMode = false;
+  selectedCards = [];
+  examMode.classList.add('hidden');
+
+  cardFront.style.display = '';
+  cardBack.style.display = '';
+  currentWordSpan.style.display = '';
+  totalWordSpan.style.display = '';
+
+  nextBtn.style.display = '';
+  backBtn.style.display = '';
+  shuffleBtn.style.display = '';
+  flipCard.style.display = '';
+
+  examBtn.style.display = '';
+}
+
 function shuffleArray(array) {
-  const newArray = [...array];
-  for (let i = newArray.length - 1; i > 0; i--) {
+  for (let i = array.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+    [array[i], array[j]] = [array[j], array[i]];
   }
-  return newArray;
+  return array;
 }
