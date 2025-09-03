@@ -27,16 +27,17 @@ let current = 0;
 let timerId;
 let correctAnswers = 0;
 const wordStats = {};
+let shuffledCards = [...flipcards];
 
 function showCard(index) {
-    const data = flipcards[index];
+    const data = shuffledCards[index];
     frontCard.querySelector("h1").textContent = data.word;
     backCard.querySelector("h1").textContent = data.translation;
     backCard.querySelector("span").textContent = data.example;
 
     document.querySelector("#current-word").textContent = index + 1;
-    document.querySelector("#total-word").textContent = flipcards.length;
-    document.querySelector("#words-progress").value = ((index + 1) / flipcards.length) * 100;
+    document.querySelector("#total-word").textContent = shuffledCards.length;
+    document.querySelector("#words-progress").value = ((index + 1) / shuffledCards.length) * 100;
 }
 
 function updateButtons() {
@@ -44,16 +45,24 @@ function updateButtons() {
     nextButton.disabled = current === flipcards.length - 1;
 };
 
+function shuffleArray(array) {
+    return array.sort(() => Math.random() - 0.5);
+}
+
 nextButton.addEventListener("click", () => {
-    current = (current + 1) % flipcards.length;
-    showCard(current);
-    updateButtons();
+    if (current < shuffledCards.length - 1) {
+        current++;
+        showCard(current);
+        updateButtons();
+    }
 });
 
 backButton.addEventListener("click", () => {
-    current = (current -1 + flipcards.length) % flipcards.length;
-    showCard(current);
-    updateButtons();
+    if (current > 0) {
+        current--;
+        showCard(current);
+        updateButtons();
+    }
 });
 
 card.addEventListener("click", () => {
@@ -61,9 +70,10 @@ card.addEventListener("click", () => {
 });
 
 shuffleWords.addEventListener("click", () => {
-    const randomIndex = Math.floor(Math.random() * flipcards.length);
-    current = randomIndex;       
-    showCard(current);            
+    shuffledCards = shuffleArray([...flipcards]);
+    current = 0;      
+    showCard(current);    
+    updateButtons();        
 });
 
 testButton.addEventListener("click", () => {
@@ -82,7 +92,7 @@ function mixCards(flipcards) {
         allCards.push({ text: item.word, id: index });
         allCards.push({ text: item.translation, id: index });
     });
-    return allCards.sort(() => Math.random() - 0.5);
+    return shuffleArray(allCards);
 }
 
 function createCards() {
